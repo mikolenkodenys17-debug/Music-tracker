@@ -1,37 +1,39 @@
-﻿import sqlite3
-from pathlib import Path
-from contextlib import closing
+﻿from pathlib import Path
+import math
 
-DB = Path(file).with_name("music.db")
-
-def init_db():
-    with closing(sqlite3.connect(DB)) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS tracks (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                title TEXT NOT NULL,
-                artist TEXT NOT NULL,
-                genre TEXT NOT NULL,
-                duration REAL NOT NULL
-            )
-        """)
-        conn.commit()
+DATA = Path("data.txt")
 
 def load_records():
-    with closing(sqlite3.connect(DB)) as conn:
-        conn.row_factory = sqlite3.Row
-        return [dict(row) for row in conn.execute("SELECT * FROM tracks")]
+    records = []
 
-def add_track(track):
-    with closing(sqlite3.connect(DB)) as conn:
-        conn.execute(
-            "INSERT INTO tracks (title, artist, genre, duration) VALUES (?, ?, ?, ?)",
-            (track["title"], track["artist"], track["genre"], track["duration"])
-        )
-        conn.commit()
+    if not DATA.exists():
+        return records
 
-def delete_track(track_id):
-    with closing(sqlite3.connect(DB)) as conn:
-        cursor = conn.execute("DELETE FROM tracks WHERE id = ?", (track_id,))
-        conn.commit()
-        return cursor.rowcount > 0
+    for line in DATA.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+
+        try:
+            title, artist, genre, duration = line.split(";")
+            duration = float(duration)
+
+            if not math.isfinite(duration) or duration <= 0:
+                raise ValueError()
+
+            records.append({
+                "title": title,
+                "artist": artist,
+                "genre": genre,
+                "duration": duration
+            })
+        except ValueError:
+            print("Invalid record:", line)
+
+    return records
+
+def save_records(records):
+    with DATA.open("w", encoding="utf-8") as f:
+        for r in records:
+            f.write(
+                f"{r['title']};{r['artist']};{r['genre']};{r['duration']}\n"
+            )
