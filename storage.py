@@ -1,39 +1,50 @@
-﻿from pathlib import Path
-import math
+﻿import sqlite3
+from pathlib import Path
+from contextlib import closing
 
-DATA = Path("data.txt")
+DB = Path("music.db")
+
+def connect():
+    conn = sqlite3.connect(DB)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_db():
+    with closing(connect()) as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS tracks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                artist TEXT NOT NULL,
+                genre TEXT NOT NULL,
+                duration REAL NOT NULL
+            )
+        """)
+        conn.commit()
 
 def load_records():
-    records = []
+    with closing(connect()) as conn:
+        rows = conn.execute(
+            "SELECT * FROM tracks ORDER BY id"
+        ).fetchall()
+        return [dict(row) for row in rows]
 
-    if not DATA.exists():
-        return records
+def add_track(record):
+    with closing(connect()) as conn:
+        cursor = conn.execute(
+            "INSERT INTO tracks (title, artist, genre, duration) VALUES (?, ?, ?, ?)",
+            (record["title"], record["artist"],
+             record["genre"], record["duration"])
+        )
+        conn.commit()
+        return cursor.lastrowid
 
-    for line in DATA.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
+def delete_track(track_id):
+    with closing(connect()) as conn:
+        cursor = conn.execute(
+            "DELETE FROM tracks WHERE id = ?", (track_id,)
+        )
+        conn.commit()
+        return cursor.rowcount > 0
 
-        try:
-            title, artist, genre, duration = line.split(";")
-            duration = float(duration)
 
-            if not math.isfinite(duration) or duration <= 0:
-                raise ValueError()
-
-            records.append({
-                "title": title,
-                "artist": artist,
-                "genre": genre,
-                "duration": duration
-            })
-        except ValueError:
-            print("Invalid record:", line)
-
-    return records
-
-def save_records(records):
-    with DATA.open("w", encoding="utf-8") as f:
-        for r in records:
-            f.write(
-                f"{r['title']};{r['artist']};{r['genre']};{r['duration']}\n"
-            )

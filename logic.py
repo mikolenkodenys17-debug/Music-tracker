@@ -1,5 +1,5 @@
 ﻿import math
-from storage import load_records, save_records
+from storage import load_records, add_track, delete_track
 
 def add_record(title, artist, genre, duration):
     title = title.strip()
@@ -9,9 +9,6 @@ def add_record(title, artist, genre, duration):
 
     if not title or not artist or not genre:
         raise ValueError("Empty fields")
-
-    if any(c in s for s in (title, artist, genre) for c in ";\n\r"):
-        raise ValueError("Invalid characters")
 
     if not math.isfinite(duration) or duration <= 0:
         raise ValueError("Invalid duration")
@@ -23,9 +20,7 @@ def add_record(title, artist, genre, duration):
         "duration": duration
     }
 
-    records = load_records()
-    records.append(record)
-    save_records(records)
+    record["id"] = add_track(record)
     return record
 
 def find_records(query):
@@ -35,12 +30,8 @@ def find_records(query):
                for k in ("title", "artist", "genre"))
     ]
 
-def delete_record(index):
-    records = load_records()
-    if index < 1 or index > len(records):
-        raise ValueError("Invalid index")
-    records.pop(index - 1)
-    save_records(records)
+def delete_record(track_id):
+    return delete_track(track_id)
 
 def report():
     records = load_records()
