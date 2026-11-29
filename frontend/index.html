@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Music Tracker</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 600px;
+            margin: 2rem auto;
+            padding: 1rem;
+        }
+        input, button {
+            padding: 10px;
+            margin: 5px;
+        }
+        li {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <h1>Music Tracker</h1>
+
+    <form id="form">
+        <input id="title" placeholder="Назва треку" required>
+        <input id="artist" placeholder="Виконавець" required>
+        <input id="genre" placeholder="Жанр" required>
+        <input id="duration" type="number" step="0.1" min="0.1" placeholder="Тривалість" required>
+        <button>Додати</button>
+    </form>
+
+    <p id="status"></p>
+    <ul id="list"></ul>
+
+    <script>
+        const API = "http://127.0.0.1:8000";
+
+        async function load() {
+            const response = await fetch(API + "/tracks");
+            const items = await response.json();
+            const list = document.getElementById("list");
+            list.innerHTML = "";
+
+            for (const item of items) {
+                const li = document.createElement("li");
+                li.textContent = ${item.title} — ${item.artist} — ${item.genre} — ${item.duration} хв;
+                list.appendChild(li);
+            }
+        }
+
+        document.getElementById("form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const body = {
+                title: document.getElementById("title").value,
+                artist: document.getElementById("artist").value,
+                genre: document.getElementById("genre").value,
+                duration: Number(document.getElementById("duration").value)
+            };
+
+            const response = await fetch(API + "/tracks", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(body)
+            });
+
+            const result = await response.json();
+
+            document.getElementById("status").textContent =
+                response.ok ? "Додано" : "Помилка: " + result.error;
+
+            load();
+        });
+
+        load();
+    </script>
+</body>
+</html>

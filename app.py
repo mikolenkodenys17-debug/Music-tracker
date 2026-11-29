@@ -1,8 +1,10 @@
-﻿from flask import Flask, request, jsonify
+﻿from flask_cors import CORS
+from flask import Flask, request, jsonify
 import storage
 from logic import add_record, find_records, delete_record, report
 
 app = Flask("Music Tracker")
+CORS(app, origins=["http://127.0.0.1:8080"
 storage.init_db()
 
 @app.get("/")
