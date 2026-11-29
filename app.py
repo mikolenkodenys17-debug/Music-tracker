@@ -44,4 +44,3 @@ def remove_track(track_id):
 def statistics():
     return jsonify(report())
 
-app.run(host="127.0.0.1", port=5000)
