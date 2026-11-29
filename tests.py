@@ -1,10 +1,12 @@
-﻿import tempfile
+﻿
+import tempfile
 from pathlib import Path
 import storage
 from logic import add_record, find_records, delete_record, report
 
 with tempfile.TemporaryDirectory() as folder:
-    storage.DATA = Path(folder) / "test.txt"
+    storage.DB = Path(folder) / "test.db"
+    storage.init_db()
 
     assert storage.load_records() == []
 
@@ -14,6 +16,7 @@ with tempfile.TemporaryDirectory() as folder:
     assert a["title"] == "FEIN"
     assert b["artist"] == "The Weeknd"
 
+    assert len(storage.load_records()) == 2
     assert len(find_records("Travis")) == 1
     assert len(find_records("Unknown")) == 0
 
@@ -28,15 +31,12 @@ with tempfile.TemporaryDirectory() as folder:
     else:
         raise AssertionError("Validation failed")
 
-    with storage.DATA.open("a", encoding="utf-8") as f:
-        f.write("broken record\n")
-
     assert len(storage.load_records()) == 2
 
-    delete_record(1)
+    delete_record(a["id"])
     assert report()["total_tracks"] == 1
 
-    delete_record(1)
+    delete_record(b["id"])
     assert report()["total_tracks"] == 0
 
 print("All tests passed!")
